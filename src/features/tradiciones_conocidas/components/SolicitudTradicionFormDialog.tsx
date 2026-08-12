@@ -1,0 +1,290 @@
+import { useRef } from 'react';
+import { Button } from 'primereact/button';
+import { Dialog } from 'primereact/dialog';
+import { Dropdown } from 'primereact/dropdown';
+import { InputText } from 'primereact/inputtext';
+
+import { DOCUMENTOS_TRADICION, MAX_ARCHIVOS_MULTIPLES, esDocumentoMultiple } from '../constants';
+import { useCatalogosTradicionConocida } from '../hooks/useCatalogosTradicionConocida';
+import type { SolicitudTradicionFormValues } from '../models/TradicionesConocidasDTO';
+
+export type DocumentoUpload = { nombre: string; archivos: File[] };
+
+export const buildDocumentosUploadIniciales = (): DocumentoUpload[] =>
+  DOCUMENTOS_TRADICION.map((nombre) => ({ nombre, archivos: [] }));
+
+interface DocumentoUploadRowProps {
+  nombre: string;
+  archivos: File[];
+  onAgregar: (file: File) => void;
+  onEliminar: (index: number) => void;
+}
+
+export function DocumentoUploadRow({ nombre, archivos, onAgregar, onEliminar }: DocumentoUploadRowProps) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const esMultiple = esDocumentoMultiple(nombre);
+  const puedeAgregar = esMultiple ? archivos.length < MAX_ARCHIVOS_MULTIPLES : archivos.length === 0;
+
+  return (
+    <div className="px-4 py-3">
+      <div className="flex items-center justify-between">
+        <span className="flex items-center gap-2 text-sm text-gray-800">
+          <i className="pi pi-file text-blue-500" />
+          {nombre}
+          {esMultiple && (
+            <span className="text-xs text-gray-400">
+              ({archivos.length}/{MAX_ARCHIVOS_MULTIPLES})
+            </span>
+          )}
+        </span>
+
+        <input
+          ref={inputRef}
+          type="file"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) onAgregar(file);
+          }}
+        />
+
+        {puedeAgregar && (
+          <Button
+            type="button"
+            label={archivos.length > 0 ? 'Agregar' : 'Cargar'}
+            icon="pi pi-upload"
+            text
+            onClick={() => inputRef.current?.click()}
+          />
+        )}
+      </div>
+
+      {archivos.length > 0 && (
+        <ul className="mt-2 flex flex-col gap-1 pl-6">
+          {archivos.map((file, index) => (
+            <li
+              key={`${file.name}-${index}`}
+              className="flex items-center justify-between text-sm text-green-600"
+            >
+              <span className="flex items-center gap-2 truncate">
+                <i className="pi pi-check-circle" />
+                <span className="max-w-[16rem] truncate">{file.name}</span>
+              </span>
+              <button
+                type="button"
+                className="text-gray-400 hover:text-red-500"
+                onClick={() => onEliminar(index)}
+              >
+                <i className="pi pi-times" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+interface SolicitudTradicionFormDialogProps {
+  visible: boolean;
+  values: SolicitudTradicionFormValues;
+  documentos: DocumentoUpload[];
+  onChangeField: <K extends keyof SolicitudTradicionFormValues>(
+    field: K,
+    value: SolicitudTradicionFormValues[K],
+  ) => void;
+  onAgregarDocumento: (nombre: string, file: File) => void;
+  onEliminarDocumento: (nombre: string, index: number) => void;
+  onHide: () => void;
+  onEnviar: () => void;
+}
+
+export default function SolicitudTradicionFormDialog({
+  visible,
+  values,
+  documentos,
+  onChangeField,
+  onAgregarDocumento,
+  onEliminarDocumento,
+  onHide,
+  onEnviar,
+}: SolicitudTradicionFormDialogProps) {
+  const { vipOptions, proyectoAvTipoOptions, tipoDesembolsoOptions, ciudadOptions } =
+    useCatalogosTradicionConocida();
+
+  const vipDropdownOptions = vipOptions.map((o) => ({ label: o.description, value: o.code }));
+  const proyectoAvTipoDropdownOptions = proyectoAvTipoOptions.map((o) => ({
+    label: o.description,
+    value: o.code,
+  }));
+  const tipoDesembolsoDropdownOptions = tipoDesembolsoOptions.map((o) => ({
+    label: o.description,
+    value: o.code,
+  }));
+  const ciudadDropdownOptions = ciudadOptions.map((o) => ({ label: o.description, value: o.code }));
+
+  return (
+    <Dialog
+      header="Solicitud de Nueva Tradición"
+      visible={visible}
+      style={{ width: '60vw' }}
+      modal
+      draggable={false}
+      resizable={false}
+      onHide={onHide}
+    >
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="flex flex-col gap-1">
+          <label className="font-semibold text-xs uppercase tracking-wide text-gray-600">
+            Ciudad del Inmueble
+          </label>
+          <Dropdown
+            value={values.ciudad_inmueble}
+            options={ciudadDropdownOptions}
+            onChange={(e) => onChangeField('ciudad_inmueble', e.value)}
+            className="form-dropdown-presto w-full"
+            placeholder="Seleccione"
+            filter={ciudadDropdownOptions.length > 22}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="font-semibold text-xs uppercase tracking-wide text-gray-600">
+            Código del Proyecto
+          </label>
+          <InputText
+            value={values.codigo_proyecto}
+            onChange={(e) => onChangeField('codigo_proyecto', e.target.value)}
+            className="form-input-presto w-full"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="font-semibold text-xs uppercase tracking-wide text-gray-600">Constructora</label>
+          <InputText
+            value={values.constructora}
+            onChange={(e) => onChangeField('constructora', e.target.value)}
+            className="form-input-presto w-full"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="font-semibold text-xs uppercase tracking-wide text-gray-600">Proyecto</label>
+          <InputText
+            value={values.proyecto}
+            onChange={(e) => onChangeField('proyecto', e.target.value)}
+            className="form-input-presto w-full"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="font-semibold text-xs uppercase tracking-wide text-gray-600">
+            Número Identificación Firma
+          </label>
+          <InputText
+            value={values.nro_id_firma}
+            onChange={(e) => onChangeField('nro_id_firma', e.target.value)}
+            className="form-input-presto w-full"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="font-semibold text-xs uppercase tracking-wide text-gray-600">Firma</label>
+          <InputText
+            value={values.firma}
+            onChange={(e) => onChangeField('firma', e.target.value)}
+            className="form-input-presto w-full"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="font-semibold text-xs uppercase tracking-wide text-gray-600">NIT Abogado</label>
+          <InputText
+            value={values.nit_abogado}
+            onChange={(e) => onChangeField('nit_abogado', e.target.value)}
+            className="form-input-presto w-full"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="font-semibold text-xs uppercase tracking-wide text-gray-600">Nombre Abogado</label>
+          <InputText
+            value={values.nombre_abogado}
+            onChange={(e) => onChangeField('nombre_abogado', e.target.value)}
+            className="form-input-presto w-full"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="font-semibold text-xs uppercase tracking-wide text-gray-600">VIP</label>
+          <Dropdown
+            value={values.vip}
+            options={vipDropdownOptions}
+            onChange={(e) => onChangeField('vip', e.value)}
+            className="form-dropdown-presto w-full"
+            placeholder="Seleccione"
+            filter={vipDropdownOptions.length > 22}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="font-semibold text-xs uppercase tracking-wide text-gray-600">Proyecto AV Tipo</label>
+          <Dropdown
+            value={values.proyecto_av_tipo}
+            options={proyectoAvTipoDropdownOptions}
+            onChange={(e) => onChangeField('proyecto_av_tipo', e.value)}
+            className="form-dropdown-presto w-full"
+            placeholder="Seleccione"
+            filter={proyectoAvTipoDropdownOptions.length > 22}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="font-semibold text-xs uppercase tracking-wide text-gray-600">Tipo Desembolso</label>
+          <Dropdown
+            value={values.tipo_desembolso}
+            options={tipoDesembolsoDropdownOptions}
+            onChange={(e) => onChangeField('tipo_desembolso', e.value)}
+            className="form-dropdown-presto w-full"
+            placeholder="Seleccione"
+            filter={tipoDesembolsoDropdownOptions.length > 22}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="font-semibold text-xs uppercase tracking-wide text-gray-600">Correo Constructora</label>
+          <InputText
+            value={values.correo_constructora}
+            onChange={(e) => onChangeField('correo_constructora', e.target.value)}
+            className="form-input-presto w-full"
+          />
+        </div>
+      </div>
+
+      <div className="mt-6 rounded-md border border-gray-200">
+        <div className="flex items-center gap-2 border-b border-gray-200 bg-gray-50 px-4 py-3">
+          <i className="pi pi-folder text-blue-500" />
+          <span className="font-semibold text-gray-800">Documentos Tradición</span>
+        </div>
+
+        <div className="flex flex-col divide-y divide-gray-200">
+          {documentos.map((doc) => (
+            <DocumentoUploadRow
+              key={doc.nombre}
+              nombre={doc.nombre}
+              archivos={doc.archivos}
+              onAgregar={(file) => onAgregarDocumento(doc.nombre, file)}
+              onEliminar={(index) => onEliminarDocumento(doc.nombre, index)}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="flex justify-end gap-3 mt-8">
+        <Button label="Cancelar" icon="pi pi-times" severity="secondary" outlined onClick={onHide} />
+        <Button label="Enviar Solicitud" icon="pi pi-send" severity="info" onClick={onEnviar} />
+      </div>
+    </Dialog>
+  );
+}
