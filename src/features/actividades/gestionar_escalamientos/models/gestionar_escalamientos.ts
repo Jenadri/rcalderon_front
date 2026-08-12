@@ -64,6 +64,9 @@ export interface SeguimientoSubproceso {
   actividad_actual: string;
   estado: 'No iniciada' | 'Nueva' | 'En progreso' | 'Completada' | string;
   fecha_actualizacion: string | null;
+  es_novedad_reciente: boolean;
+  motivo_novedad: string | null;
+  fecha_novedad: string | null;
 }
 
 export interface ResumenSeguimientoSubprocesos {
@@ -73,6 +76,7 @@ export interface ResumenSeguimientoSubprocesos {
   en_progreso: number;
   completadas: number;
   pendientes: number;
+  novedades_pendientes: number;
   subprocesos: SeguimientoSubproceso[];
 }
 

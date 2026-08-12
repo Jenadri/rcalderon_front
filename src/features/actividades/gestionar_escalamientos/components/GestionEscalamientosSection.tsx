@@ -123,6 +123,7 @@ export default function GestionEscalamientosSection({
       en_progreso: subprocesos.filter((item) => item.estado === "En progreso").length,
       completadas: subprocesos.filter((item) => item.estado === "Completada").length,
       pendientes: subprocesos.filter((item) => item.estado !== "Completada").length,
+      novedades_pendientes: subprocesos.filter((item) => item.es_novedad_reciente).length,
       subprocesos,
     };
   }, [areas, seguimientoData]);

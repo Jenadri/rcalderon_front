@@ -11,6 +11,7 @@ const estadoClass: Record<string, string> = {
   Nueva: 'bg-blue-50 text-blue-700 border-blue-200',
   'En progreso': 'bg-amber-50 text-amber-700 border-amber-200',
   Completada: 'bg-green-50 text-green-700 border-green-200',
+  'Novedad': 'bg-red-50 text-red-700 border-red-200'
 };
 
 export default function SeguimientoSubprocesosPanel({
@@ -50,6 +51,11 @@ export default function SeguimientoSubprocesosPanel({
           <span className="rounded-full border border-gray-200 bg-gray-100 px-3 py-1 font-semibold text-gray-600">
             No iniciados: {seguimiento.no_iniciadas}
           </span>
+          {seguimiento.novedades_pendientes > 0 && (
+            <span className="rounded-full border border-red-200 bg-red-50 px-3 py-1 font-semibold text-red-700">
+              Novedades pendientes: {seguimiento.novedades_pendientes}
+            </span>
+          )}
         </div>
       </div>
 
@@ -80,17 +86,31 @@ export default function SeguimientoSubprocesosPanel({
               </div>
             </div>
 
-            <span
-              className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold ${
-                estadoClass[subproceso.estado] ??
-                estadoClass['No iniciada']
-              }`}
-            >
-              {subproceso.estado}
-            </span>
+            {
+              (subproceso.es_novedad_reciente) 
+                ? <ItemSeguimiento estado='Novedad' />
+                : <ItemSeguimiento estado={subproceso.estado} />
+            }
           </div>
         ))}
       </div>
     </section>
   );
+}
+
+const ItemSeguimiento = ({
+  estado
+}: {
+  estado: string
+}) => {
+  return (
+    <span
+      className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold ${
+        estadoClass[estado] ??
+        estadoClass['No iniciada']
+      }`}
+    >
+      {estado}
+    </span>
+  )
 }
